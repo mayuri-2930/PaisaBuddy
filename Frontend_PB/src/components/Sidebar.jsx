@@ -1,46 +1,77 @@
 // src/components/Sidebar.jsx
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, PlusCircle, History, CalendarClock, TrendingUp, Settings, Receipt, Wallet } from 'lucide-react';
+import {
+  LayoutDashboard, Receipt, CalendarClock,
+  TrendingUp, Settings, PlusCircle, Wallet,
+} from 'lucide-react';
+
+const NAV = [
+  { path: '/',             icon: LayoutDashboard, label: 'Dashboard' },
+  { path: '/transactions', icon: Receipt,          label: 'Transactions' },
+  { path: '/reserved',     icon: CalendarClock,    label: 'Reserved' },
+  { path: '/investments',  icon: TrendingUp,       label: 'Investments' },
+  { path: '/profile',      icon: Settings,         label: 'Settings' },
+];
+
+const QUICK = [
+  { path: '/transactions', icon: PlusCircle, label: 'Log expense' },
+  { path: '/reserved',     icon: Wallet,     label: 'Add reserved' },
+];
 
 const Sidebar = ({ sidebarOpen }) => {
-  const navItems = [
-    { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
-    { path: '/transactions', icon: Receipt, label: 'Transactions' },
-    { path: '/reserved', icon: CalendarClock, label: 'Reserved Expenses' },
-    { path: '/investments', icon: TrendingUp, label: 'Investments' },
-    { path: '/profile', icon: Settings, label: 'Profile' },
-  ];
-
   if (!sidebarOpen) return null;
 
   return (
-    <aside className="hidden w-64 shrink-0 border-r border-emerald-100/60 bg-white/55 shadow-sm backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/45 md:block">
-      <div className="sticky top-16 p-4 space-y-1">
-        <div className="mb-2 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-teal-300">Main</div>
-        {navItems.map((item) => (
+    <aside className="hidden w-56 shrink-0 border-r border-violet-100 bg-white/70 backdrop-blur-sm dark:border-violet-900/30 dark:bg-[#0E1320]/70 md:flex md:flex-col">
+      <nav className="flex flex-col gap-0.5 p-3 pt-4">
+        <p className="mb-1 px-3 text-[10px] font-bold uppercase tracking-widest text-umber-500 dark:text-violet-300/50">
+          Navigation
+        </p>
+        {NAV.map(({ path, icon: Icon, label }) => (
           <NavLink
-            key={item.path}
-            to={item.path}
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
-                isActive ? 'bg-emerald-50 text-emerald-700 shadow-sm dark:bg-slate-800 dark:text-teal-200' : 'text-slate-600 hover:bg-emerald-50/50 hover:text-emerald-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-teal-200'
-              }`
-            }
+            key={path}
+            to={path}
+            end={path === '/'}
+            className={({ isActive }) => `
+              group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150
+              ${isActive
+                ? 'bg-blush-100 text-garnet-600 dark:bg-garnet-800/15 dark:text-peach-200'
+                : 'text-navy-600 hover:bg-violet-50 hover:text-navy-700 dark:text-violet-200/70 dark:hover:bg-violet-950/20 dark:hover:text-lavender-100'
+              }
+            `}
           >
-            <item.icon size={18} />
-            <span>{item.label}</span>
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-garnet-500" />
+                )}
+                <Icon size={16} className={isActive ? 'text-garnet-600 dark:text-peach-200' : 'text-umber-500 group-hover:text-navy-600 dark:group-hover:text-violet-200'} />
+                {label}
+              </>
+            )}
           </NavLink>
         ))}
-        <div className="mt-4 border-t border-emerald-100 pt-4 dark:border-slate-800">
-          <div className="px-3 py-2 text-xs text-slate-400 dark:text-slate-500">Quick add</div>
-          <NavLink to="/transactions" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-600 hover:bg-emerald-50 dark:text-slate-300 dark:hover:bg-slate-800">
-            <PlusCircle size={18} /> Add Transaction
+      </nav>
+
+      <div className="mt-auto border-t border-violet-100 p-3 dark:border-violet-900/30">
+        <p className="mb-1 px-3 text-[10px] font-bold uppercase tracking-widest text-umber-500 dark:text-violet-300/50">
+          Quick Add
+        </p>
+        {QUICK.map(({ path, icon: Icon, label }) => (
+          <NavLink
+            key={label}
+            to={path}
+            className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-navy-600 transition hover:bg-peach-50 hover:text-umber-700 dark:text-violet-200/70 dark:hover:bg-peach-900/10 dark:hover:text-peach-200"
+          >
+            <Icon size={15} className="text-garnet-500" />
+            {label}
           </NavLink>
-          <NavLink to="/reserved" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-600 hover:bg-emerald-50 dark:text-slate-300 dark:hover:bg-slate-800">
-            <Wallet size={18} /> Add Reserved
-          </NavLink>
-        </div>
+        ))}
+      </div>
+
+      <div className="px-4 pb-4">
+        <p className="text-[10px] text-violet-300 dark:text-violet-800">PaisaBuddy v1.0</p>
       </div>
     </aside>
   );

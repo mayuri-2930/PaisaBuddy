@@ -1,17 +1,13 @@
+// src/services/reservedService.js
 import api from './api';
 
-export const getReservedList = async () => {
-  return await api.get('/reserved');
-};
+export const getReservedList = async () => api.get('/reserved');
 
-export const addReserved = async (reserved) => {
-  return await api.post('/reserved', reserved);
-};
+export const checkReservedFit = async (payload) => api.post('/reserved/check', payload);
 
-export const markReservedPaid = async (id) => {
-  return await api.put(`/reserved/${id}/pay`);
-};
+export const addReserved = async (reserved, deferToNextMonth = false) =>
+  api.post(`/reserved?deferToNextMonth=${deferToNextMonth}`, reserved);
 
-export const deleteReserved = async (id) => {
-  return await api.delete(`/reserved/${id}`);
-};
+export const markReservedPaid = async (id) => api.put(`/reserved/${id}/pay`);
+
+export const deleteReserved = async (id) => api.delete(`/reserved/${id}`);

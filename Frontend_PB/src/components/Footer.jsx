@@ -1,18 +1,23 @@
 // src/components/Footer.jsx
 import React from 'react';
+import { Wallet } from 'lucide-react';
 
-const Footer = () => {
-  return (
-    <footer className="border-t border-emerald-100/80 bg-white/45 px-6 py-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-950/45 dark:text-slate-400">
-      <div className="flex flex-wrap justify-center gap-4">
-        <span>© 2025 PAISABUDDY V1.0.2</span>
-        <span>•</span>
-        <a href="#" className="hover:text-emerald-600 dark:hover:text-teal-300">Privacy</a>
-        <a href="#" className="hover:text-emerald-600 dark:hover:text-teal-300">Terms</a>
-        <a href="#" className="hover:text-emerald-600 dark:hover:text-teal-300">Support</a>
+const Footer = () => (
+  <footer className="border-t border-violet-100 bg-white/70 px-6 py-3 dark:border-violet-900/30 dark:bg-[#0E1320]/70">
+    <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-umber-500 dark:text-violet-300/50">
+      <div className="flex items-center gap-2">
+        <Wallet size={12} className="text-garnet-500" />
+        <span className="font-medium text-navy-600 dark:text-violet-200/70">PaisaBuddy</span>
+        <span>·</span>
+        <span>© 2026 · v1.0</span>
       </div>
-    </footer>
-  );
-};
+      <div className="flex gap-4">
+        {['Privacy', 'Terms', 'Support'].map(l => (
+          <a key={l} href="#" className="transition hover:text-garnet-600 dark:hover:text-peach-200">{l}</a>
+        ))}
+      </div>
+    </div>
+  </footer>
+);
 
 export default Footer;

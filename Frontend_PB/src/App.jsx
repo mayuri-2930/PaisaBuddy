@@ -5,6 +5,7 @@ import { ThemeProvider } from './contexts/ThemeContext';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import Footer from './components/Footer';
+import AmbientBackground from './components/AmbientBackground';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import Dashboard from './pages/Dashboard/Dashboard';
@@ -21,15 +22,18 @@ const ProtectedRoute = ({ children }) => {
 const AppLayout = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = React.useState(true);
   return (
-    <div className="min-h-screen flex flex-col bg-[radial-gradient(circle_at_top,_rgba(16,185,129,0.18),_transparent_32%),linear-gradient(135deg,#f6fbfa_0%,#eef7f5_45%,#e7f0fb_100%)] text-slate-900 transition-colors duration-300 dark:bg-[radial-gradient(circle_at_top,_rgba(45,212,191,0.16),_transparent_28%),linear-gradient(160deg,#0b1220_0%,#101826_45%,#132033_100%)] dark:text-slate-100">
-      <Navbar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
-      <div className="flex flex-1">
-        <Sidebar sidebarOpen={sidebarOpen} />
-        <main className="flex-1 transition-all duration-300 p-4 md:p-6 lg:p-8 overflow-x-auto">
-          {children}
-        </main>
+    <div className="relative min-h-screen flex flex-col">
+      <AmbientBackground />
+      <div className="pb-content-layer flex flex-col min-h-screen">
+        <Navbar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+        <div className="flex flex-1">
+          <Sidebar sidebarOpen={sidebarOpen} />
+          <main className="flex-1 transition-all duration-300 p-4 md:p-6 lg:p-8 overflow-x-auto animate-fade-up">
+            {children}
+          </main>
+        </div>
+        <Footer />
       </div>
-      <Footer />
     </div>
   );
 };
@@ -40,21 +44,11 @@ function AppRoutes() {
     <Routes>
       <Route path="/login"    element={!user ? <Login />    : <Navigate to="/" replace />} />
       <Route path="/register" element={!user ? <Register /> : <Navigate to="/" replace />} />
-      <Route path="/" element={
-        <ProtectedRoute><AppLayout><Dashboard /></AppLayout></ProtectedRoute>
-      } />
-      <Route path="/transactions" element={
-        <ProtectedRoute><AppLayout><TransactionPage /></AppLayout></ProtectedRoute>
-      } />
-      <Route path="/reserved" element={
-        <ProtectedRoute><AppLayout><ReservedPage /></AppLayout></ProtectedRoute>
-      } />
-      <Route path="/investments" element={
-        <ProtectedRoute><AppLayout><InvestmentPage /></AppLayout></ProtectedRoute>
-      } />
-      <Route path="/profile" element={
-        <ProtectedRoute><AppLayout><ProfilePage /></AppLayout></ProtectedRoute>
-      } />
+      <Route path="/" element={<ProtectedRoute><AppLayout><Dashboard /></AppLayout></ProtectedRoute>} />
+      <Route path="/transactions" element={<ProtectedRoute><AppLayout><TransactionPage /></AppLayout></ProtectedRoute>} />
+      <Route path="/reserved" element={<ProtectedRoute><AppLayout><ReservedPage /></AppLayout></ProtectedRoute>} />
+      <Route path="/investments" element={<ProtectedRoute><AppLayout><InvestmentPage /></AppLayout></ProtectedRoute>} />
+      <Route path="/profile" element={<ProtectedRoute><AppLayout><ProfilePage /></AppLayout></ProtectedRoute>} />
     </Routes>
   );
 }

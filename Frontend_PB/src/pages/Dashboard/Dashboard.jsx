@@ -17,11 +17,11 @@ import { Lock } from 'lucide-react';
 import { formatCurrency, formatDate } from '../../utils/dateFormatter';
 
 const STATUS_STYLES = {
-  PAID:      'text-emerald-600 dark:text-teal-400',
-  UPCOMING:  'text-indigo-400',
-  OVERDUE:   'text-red-500',
-  DUE_TODAY: 'text-amber-500',
-  PENDING:   'text-slate-400',
+  PAID:      'text-[#3F8C5E] dark:text-[#6FCB94]',
+  UPCOMING:  'text-[#1B2A4A] dark:text-[#A9B6D6]',
+  OVERDUE:   'text-[#C0473F]',
+  DUE_TODAY: 'text-[#E8A23C]',
+  PENDING:   'text-[#9C9486] dark:text-[#7E8499]',
 };
 
 function getDerivedStatus(r) {
@@ -81,9 +81,13 @@ const Dashboard = () => {
   }, [refresh]);
 
   if (loading) return <LoadingSkeleton type="transaction" count={5} />;
-  if (error)   return <div className="p-10 text-center text-red-500 bg-white rounded-xl shadow">{error}</div>;
+  if (error)   return (
+    <div className="p-10 text-center text-[#C0473F] bg-white dark:bg-[#161B28] rounded-2xl shadow border border-[#E6DDD0] dark:border-[#2A3145]">
+      {error}
+    </div>
+  );
 
-  const displayName    = user?.name || user?.email?.split('@')[0] || 'User';
+  const displayName      = user?.name || user?.email?.split('@')[0] || 'User';
   const spendableBalance = Math.max(Number(dashboard?.spendable || 0), 0);
 
   // Reserved snapshot: PENDING items due this month only
@@ -96,7 +100,7 @@ const Dashboard = () => {
   return (
     <div className="space-y-6 px-1">
 
-      <DashboardHeader userName={displayName} remaining={spendableBalance} />
+      <DashboardHeader userName={displayName} />
 
       <SummaryCards
         totalSpent={dashboard?.totalSpent || 0}
@@ -112,18 +116,22 @@ const Dashboard = () => {
           <GoalProgressCard goals={goals} totalSavedAcrossGoals={dashboard?.goalSaved || 0} />
 
           {/* Reserved snapshot — this month only */}
-          <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 p-5 shadow-sm">
+          <div className="group rounded-2xl bg-white dark:bg-[#161B28] border border-[#E6DDD0] dark:border-[#2A3145] p-5 shadow-sm transition-all duration-300 hover:shadow-[0_18px_40px_-24px_rgba(232,162,60,0.35)]">
             <div className="flex items-center gap-2 mb-1">
-              <Lock size={14} className="text-slate-400" />
-              <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Reserved This Month</p>
+              <span className="rounded-lg bg-[#FCF1DC] dark:bg-[#3A301C] p-1.5 text-[#E8A23C]">
+                <Lock size={13} />
+              </span>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9C9486] dark:text-[#7E8499]">
+                Reserved This Month
+              </p>
             </div>
-            <p className="text-3xl font-bold text-slate-800 dark:text-slate-100 mb-0.5">
+            <p className="text-3xl font-serif font-bold text-[#1B2A4A] dark:text-[#EDE6DC] mb-0.5 mt-2">
               {formatCurrency(dashboard?.totalReserved || 0)}
             </p>
-            <p className="text-xs text-slate-400 mb-4">
+            <p className="text-xs text-[#9C9486] dark:text-[#7E8499] mb-4">
               Deducted from your spendable balance.
               {upcomingReserved.length > 0 && (
-                <span className="ml-1 text-indigo-400">
+                <span className="ml-1 text-[#8B3A3A] dark:text-[#E8A23C] font-medium">
                   +{formatCurrency(upcomingReserved.reduce((s, r) => s + r.amount, 0))} upcoming.
                 </span>
               )}
@@ -133,18 +141,18 @@ const Dashboard = () => {
               {previewItems.map(r => {
                 const derived = getDerivedStatus(r);
                 return (
-                  <div key={r.id} className="flex items-center justify-between py-2.5 text-sm border-b border-slate-100 dark:border-slate-700 last:border-0">
+                  <div key={r.id} className="flex items-center justify-between py-2.5 text-sm border-b border-[#F0E9DC] dark:border-[#2A3145] last:border-0 transition-colors duration-200 hover:bg-[#F7F3EC]/60 dark:hover:bg-[#11151F]/60 rounded-lg px-1">
                     <div className="flex-1 min-w-0">
-                      <p className="text-slate-700 dark:text-slate-200 truncate font-medium">{r.title}</p>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-[#1B2A4A] dark:text-[#EDE6DC] truncate font-medium">{r.title}</p>
+                      <p className="text-xs text-[#9C9486] dark:text-[#7E8499]">
                         {r.status === 'PAID' && r.paidDate
                           ? `Paid ${formatDate(r.paidDate)}`
                           : r.dueDate ? `Due ${formatDate(r.dueDate)}` : ''}
                       </p>
                     </div>
                     <div className="ml-3 text-right shrink-0">
-                      <p className="font-semibold text-slate-800 dark:text-slate-100">{formatCurrency(r.amount)}</p>
-                      <p className={`text-xs font-medium ${STATUS_STYLES[derived] || 'text-slate-400'}`}>
+                      <p className="font-serif font-semibold text-[#1B2A4A] dark:text-[#EDE6DC]">{formatCurrency(r.amount)}</p>
+                      <p className={`text-xs font-medium ${STATUS_STYLES[derived] || 'text-[#9C9486]'}`}>
                         {derived === 'PAID'      && 'Paid'}
                         {derived === 'UPCOMING'  && 'Upcoming'}
                         {derived === 'OVERDUE'   && 'Overdue'}
@@ -156,7 +164,7 @@ const Dashboard = () => {
                 );
               })}
               {previewItems.length === 0 && (
-                <p className="text-xs text-slate-400 py-2">No reserved expenses this month.</p>
+                <p className="text-xs text-[#9C9486] dark:text-[#7E8499] py-2">No reserved expenses this month.</p>
               )}
             </div>
           </div>
@@ -165,8 +173,8 @@ const Dashboard = () => {
         {/* RIGHT */}
         <div className="lg:col-span-2 space-y-6">
           {/* Quick Log — same logic as TransactionPage, spendable enforced */}
-          <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 p-5 shadow-sm">
-            <h3 className="mb-3 text-base font-semibold text-slate-800 dark:text-slate-100">Quick Log</h3>
+          <div className="rounded-2xl bg-white dark:bg-[#161B28] border border-[#E6DDD0] dark:border-[#2A3145] p-5 shadow-sm transition-all duration-300 hover:shadow-[0_18px_40px_-24px_rgba(27,42,74,0.30)]">
+            <h3 className="mb-3 text-base font-serif font-semibold text-[#1B2A4A] dark:text-[#EDE6DC]">Quick Log</h3>
             <AddTransactionForm
               onSuccess={() => setRefresh(prev => prev + 1)}
               compact

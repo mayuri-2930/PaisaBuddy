@@ -3,6 +3,7 @@ import React from 'react';
 import Card from '../../components/Card';
 import TransactionCard from '../../components/TransactionCard';
 import TransactionChart from '../Transactions/TransactionChart';
+import { Receipt } from 'lucide-react';
 
 function isCurrentMonth(dateStr) {
   if (!dateStr) return false;
@@ -12,10 +13,8 @@ function isCurrentMonth(dateStr) {
 }
 
 const RecentTransactions = ({ transactions, reserved = [] }) => {
-  // Only current month's regular transactions go into the chart
   const currentMonthTxns = transactions.filter(t => isCurrentMonth(t.date));
 
-  // Only paid-reserved items paid this month go into the chart
   const paidReservedAsTxns = reserved
     .filter(r => r.status === 'PAID' && r.paidDate && isCurrentMonth(r.paidDate))
     .map(r => ({
@@ -30,37 +29,46 @@ const RecentTransactions = ({ transactions, reserved = [] }) => {
   const allForChart = [...currentMonthTxns, ...paidReservedAsTxns];
 
   return (
-    <Card>
-      <div className="flex justify-between items-center mb-3">
-        <h3 className="font-semibold text-slate-800 dark:text-slate-100">Recent Ledger</h3>
-        <a href="/transactions" className="text-sm text-emerald-600 hover:underline dark:text-teal-300">
+    <Card hover>
+      <div className="flex justify-between items-center mb-4">
+        <div className="flex items-center gap-2">
+          <span className="rounded-lg bg-[#EAEDF5] dark:bg-[#232A3D] p-1.5 text-[#1B2A4A] dark:text-[#A9B6D6]">
+            <Receipt size={15} />
+          </span>
+          <h3 className="font-serif font-semibold text-[#1B2A4A] dark:text-[#EDE6DC]">Recent Ledger</h3>
+        </div>
+        <a
+          href="/transactions"
+          className="text-sm font-medium text-[#8B3A3A] dark:text-[#E8A23C] hover:underline transition-colors"
+        >
           View all →
         </a>
       </div>
 
       {/* Chart — current month only */}
-      <div className="mb-1">
-        <p className="text-xs text-slate-400 dark:text-slate-500 mb-2">
+      <div className="mb-4">
+        <p className="text-xs text-[#9C9486] dark:text-[#7E8499] mb-2">
           {new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
         </p>
         <TransactionChart transactions={allForChart} />
       </div>
 
-      {/* Recent transaction list (all time, regular only) */}
+      {/* Recent transaction list */}
       <div className="space-y-2 mt-4">
         {transactions.length > 0
           ? transactions.map(txn => <TransactionCard key={txn.id} transaction={txn} />)
           : (
-            <p className="py-6 text-center text-slate-400 dark:text-slate-500">
-              No transactions yet. Add your first expense!
-            </p>
+            <div className="py-8 text-center">
+              <p className="text-[#9C9486] dark:text-[#7E8499]">
+                No transactions yet. Add your first expense!
+              </p>
+            </div>
           )}
       </div>
     </Card>
   );
 };
 
-// Mirror of backend deriveCategory — keeps chart categories consistent
 function deriveCategoryFromTitle(title) {
   if (!title) return 'Other';
   const t = title.toLowerCase();

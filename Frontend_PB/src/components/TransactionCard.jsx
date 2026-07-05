@@ -24,39 +24,39 @@ const TransactionCard = ({ transaction }) => {
   const isReserved = transaction.description?.startsWith('[Reserved]');
 
   return (
-    <div className={`flex items-center justify-between rounded-xl border p-3 transition hover:shadow-sm ${
+    <div className={`group flex items-center justify-between rounded-xl border p-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-12px_rgba(27,42,74,0.20)] ${
       isCredit
-        ? 'border-emerald-100 bg-emerald-50/40 dark:border-teal-900/40 dark:bg-teal-950/10'
-        : 'border-slate-100 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-950/40'
+        ? 'border-[#D9EBE0] bg-[#F2FBF6] dark:border-[#26352E] dark:bg-[#161F1A]'
+        : 'border-[#EDE3D6] bg-[#FCF9F3] dark:border-[#2A3145] dark:bg-[#161B28]'
     }`}>
       <div className="flex items-center gap-3 min-w-0">
         {/* Icon */}
-        <div className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center ${
-          isCredit ? 'bg-emerald-100 text-emerald-700 dark:bg-teal-950/60 dark:text-teal-300' : `${color.bg} ${color.text}`
+        <div className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center transition-transform duration-200 group-hover:scale-105 ${
+          isCredit ? 'bg-[#DCF3E5] text-[#3F8C5E] dark:bg-[#26352E] dark:text-[#6FCB94]' : `${color.bg} ${color.text}`
         }`}>
           {isCredit ? <ArrowDownLeft size={18} /> : <Icon size={18} />}
         </div>
 
         {/* Details */}
         <div className="min-w-0">
-          <p className="font-medium text-slate-800 dark:text-slate-100 truncate">
+          <p className="font-medium text-[#1B2A4A] dark:text-[#EDE6DC] truncate">
             {transaction.description}
             {isReserved && (
-              <span className="ml-2 rounded-full bg-amber-100 px-1.5 py-0.5 text-xs text-amber-600 dark:bg-amber-950/40 dark:text-amber-400">
+              <span className="ml-2 rounded-full bg-[#FCF1DC] px-1.5 py-0.5 text-xs text-[#A6731E] dark:bg-[#3A301C] dark:text-[#E8A23C]">
                 reserved
               </span>
             )}
           </p>
-          <p className="text-xs text-slate-400 dark:text-slate-500">
+          <p className="text-xs text-[#9C9486] dark:text-[#7E8499]">
             {formatDateTime(transaction.createdAt, transaction.date)}
           </p>
-          <p className="text-xs text-slate-400 dark:text-slate-500">{transaction.category}</p>
+          <p className="text-xs text-[#9C9486] dark:text-[#7E8499]">{transaction.category}</p>
         </div>
       </div>
 
       {/* Amount */}
-      <div className={`ml-3 shrink-0 font-semibold flex items-center gap-1 ${
-        isCredit ? 'text-emerald-600 dark:text-teal-400' : 'text-rose-500'
+      <div className={`ml-3 shrink-0 font-serif font-semibold flex items-center gap-1 ${
+        isCredit ? 'text-[#3F8C5E] dark:text-[#6FCB94]' : 'text-[#C0473F]'
       }`}>
         {isCredit ? <ArrowDownLeft size={14} /> : <ArrowUpRight size={14} />}
         {isCredit ? '+' : '-'}{formatCurrency(Math.abs(transaction.amount))}

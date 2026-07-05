@@ -20,11 +20,12 @@ const CATEGORIES = [
 
 const today = () => new Date().toISOString().split('T')[0];
 
+const inputBase =
+  'rounded-xl border border-[#E6DDD0] bg-[#FCF9F3] px-3 py-2.5 text-sm text-[#1B2A4A] placeholder-[#CFC6B8] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#8B3A3A]/35 focus:border-[#8B3A3A] dark:border-[#2A3145] dark:bg-[#161B28] dark:text-[#EDE6DC] dark:placeholder-[#5C6378] dark:focus:ring-[#E8A23C]/30 dark:focus:border-[#E8A23C]';
+
 /**
- * AddTransactionForm
- *
- * Single unified form used in both Dashboard (compact) and TransactionPage (full).
- * Logic is identical — only layout/sizing differs via the `compact` prop.
+ * AddTransactionForm — single unified form used in both Dashboard (compact)
+ * and TransactionPage (full). Logic identical; only layout/sizing differs.
  *
  * Props:
  *   onSuccess        – called after a successful save
@@ -46,7 +47,6 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
   const hasSpendableCheck   = typeof spendableBalance === 'number';
   const isSpendableDepleted = hasSpendableCheck && spendableBalance <= 0;
 
-  // ── Shared submit logic ───────────────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -92,14 +92,21 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
   // ── Spendable depleted — shown in both modes ──────────────────────────
   if (isSpendableDepleted) {
     return (
-      <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 dark:bg-rose-950/40 dark:border-rose-800">
-        <p className="text-sm font-semibold text-rose-700 dark:text-rose-400">
+      <div className="rounded-xl bg-[#FBEAE8] border border-[#F1C8C4] px-4 py-3 dark:bg-[#3A2422] dark:border-[#5A3835] animate-[shake_0.4s_ease-in-out]">
+        <p className="text-sm font-semibold text-[#C0473F]">
           Spendable balance is ₹0
         </p>
-        <p className="text-xs text-rose-500 dark:text-rose-500 mt-0.5">
+        <p className="text-xs text-[#C0473F]/80 mt-0.5">
           All your income has been allocated to expenses, reserved costs, and savings goals.
           You cannot log additional transactions until your balance is replenished.
         </p>
+        <style>{`
+          @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-3px); }
+            75% { transform: translateX(3px); }
+          }
+        `}</style>
       </div>
     );
   }
@@ -107,7 +114,7 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
   // ── Shared fields ─────────────────────────────────────────────────────
   const amountInput = (
     <div className="relative">
-      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">₹</span>
+      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#CFC6B8] dark:text-[#5C6378] text-sm">₹</span>
       <input
         type="number"
         placeholder="Amount"
@@ -116,9 +123,7 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
         step="0.01"
         value={form.amount}
         onChange={e => set('amount', e.target.value)}
-        className={`rounded-xl border border-slate-200 bg-white/80 pl-7 pr-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-300 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-100 ${
-          compact ? 'w-full' : 'w-32'
-        }`}
+        className={`${inputBase} pl-7 pr-3 ${compact ? 'w-full' : 'w-32'}`}
       />
     </div>
   );
@@ -127,9 +132,7 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
     <select
       value={form.category}
       onChange={e => set('category', e.target.value)}
-      className={`rounded-xl border border-slate-200 bg-white/80 px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-300 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-100 ${
-        compact ? 'w-full' : ''
-      }`}
+      className={`${inputBase} ${compact ? 'w-full' : ''}`}
     >
       {CATEGORIES.map(c => <option key={c}>{c}</option>)}
     </select>
@@ -141,9 +144,7 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
       placeholder="Description (optional)"
       value={form.description}
       onChange={e => set('description', e.target.value)}
-      className={`rounded-xl border border-slate-200 bg-white/80 px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-300 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-100 ${
-        compact ? 'flex-1' : 'flex-1 min-w-[140px]'
-      }`}
+      className={`${inputBase} ${compact ? 'flex-1' : 'flex-1 min-w-[140px]'}`}
     />
   );
 
@@ -152,7 +153,7 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
       type="date"
       value={form.date}
       onChange={e => set('date', e.target.value)}
-      className="rounded-xl border border-slate-200 bg-white/80 px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-300 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-100"
+      className={inputBase}
     />
   );
 
@@ -160,7 +161,7 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
     <button
       type="submit"
       disabled={loading}
-      className={`rounded-xl bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 dark:bg-teal-500 dark:hover:bg-teal-400 transition ${
+      className={`rounded-xl bg-gradient-to-r from-[#1B2A4A] to-[#8B3A3A] text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgba(27,42,74,0.5)] transition-all duration-200 hover:shadow-[0_10px_24px_-8px_rgba(139,58,58,0.6)] hover:-translate-y-0.5 disabled:opacity-60 disabled:translate-y-0 active:translate-y-0 ${
         compact ? 'w-full py-2.5' : 'px-5 py-2'
       }`}
     >
@@ -173,9 +174,9 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
     return (
       <form onSubmit={handleSubmit} className="space-y-3">
         {hasSpendableCheck && spendableBalance > 0 && (
-          <p className="text-xs text-slate-400 dark:text-slate-500">
+          <p className="text-xs text-[#9C9486] dark:text-[#7E8499]">
             Available to spend:{' '}
-            <span className="font-semibold text-emerald-600 dark:text-teal-400">
+            <span className="font-semibold text-[#3F8C5E] dark:text-[#6FCB94]">
               {formatCurrency(spendableBalance)}
             </span>
           </p>
@@ -188,7 +189,7 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
           {descriptionInput}
           {dateInput}
         </div>
-        {error && <p className="text-xs text-red-500">{error}</p>}
+        {error && <p className="text-xs text-[#C0473F]">{error}</p>}
         {submitButton}
       </form>
     );
@@ -198,12 +199,12 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-wrap items-end gap-3 rounded-xl border border-emerald-100 bg-white/80 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/75"
+      className="flex flex-wrap items-end gap-3 rounded-xl border border-[#E6DDD0] bg-white/80 p-4 shadow-sm dark:border-[#2A3145] dark:bg-[#161B28]/80"
     >
       {hasSpendableCheck && spendableBalance > 0 && (
-        <p className="w-full text-xs text-slate-400 dark:text-slate-500 -mb-1">
+        <p className="w-full text-xs text-[#9C9486] dark:text-[#7E8499] -mb-1">
           Spendable:{' '}
-          <span className="font-semibold text-emerald-600 dark:text-teal-400">
+          <span className="font-semibold text-[#3F8C5E] dark:text-[#6FCB94]">
             {formatCurrency(spendableBalance)}
           </span>
         </p>
@@ -212,7 +213,7 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
       {categorySelect}
       {descriptionInput}
       {dateInput}
-      {error && <p className="w-full text-xs text-red-500">{error}</p>}
+      {error && <p className="w-full text-xs text-[#C0473F]">{error}</p>}
       {submitButton}
     </form>
   );
