@@ -1,4 +1,5 @@
 Backend_PB/target/
+Backend_PB/backups/
 .DS_Store
 target/
 *.class

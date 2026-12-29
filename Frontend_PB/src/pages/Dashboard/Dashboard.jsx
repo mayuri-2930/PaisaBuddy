@@ -1,13 +1,13 @@
 // src/pages/Dashboard/Dashboard.jsx
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { getDashboard } from '../../services/dashboardService';
-import { getTransactions } from '../../services/transactionService';
+import { getDashboard, getDashboardAnalytics, getMoneyInsights } from '../../services/dashboardService';
 import { getReservedList } from '../../services/reservedService';
-import { getGoals } from '../../services/goalService';
 
 import DashboardHeader from './DashboardHeader';
 import SummaryCards from './SummaryCards';
+import DashboardCharts from './DashboardCharts';
+import MoneyInsights from './MoneyInsights';
 import RecentTransactions from './RecentTransactions';
 import GoalProgressCard from './GoalProgressCard';
 
@@ -15,6 +15,7 @@ import AddTransactionForm from '../Transactions/AddTransactionForm';
 import LoadingSkeleton from '../../components/LoadingSkeleton';
 import { Lock } from 'lucide-react';
 import { formatCurrency, formatDate } from '../../utils/dateFormatter';
+import { apiErrorMessage } from '../../utils/apiError';
 
 const STATUS_STYLES = {
   PAID:      'text-[#3F8C5E] dark:text-[#6FCB94]',
@@ -26,11 +27,12 @@ const STATUS_STYLES = {
 
 function getDerivedStatus(r) {
   if (r.status === 'PAID')     return 'PAID';
-  if (r.status === 'UPCOMING') return 'UPCOMING';
+  if (!r.dueDate) return r.status === 'UPCOMING' ? 'UPCOMING' : 'PENDING';
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const due   = new Date(r.dueDate); due.setHours(0, 0, 0, 0);
   const diff  = Math.floor((due - today) / 86400000);
   if (diff < 0)   return 'OVERDUE';
+  if (r.status === 'UPCOMING' && diff > 0) return 'UPCOMING';
   if (diff === 0) return 'DUE_TODAY';
   return 'PENDING';
 }
@@ -46,9 +48,12 @@ const Dashboard = () => {
   const { user } = useAuth();
 
   const [dashboard, setDashboard]       = useState(null);
+  const [analytics, setAnalytics]       = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [reserved, setReserved]         = useState([]);
   const [goals, setGoals]               = useState([]);
+  const [insights, setInsights]         = useState([]);
+  const [insightsError, setInsightsError] = useState('');
   const [loading, setLoading]           = useState(true);
   const [error, setError]               = useState(null);
   const [refresh, setRefresh]           = useState(0);
@@ -57,16 +62,21 @@ const Dashboard = () => {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const [dash, txns, reservedData, goalData] = await Promise.allSettled([
-          getDashboard(), getTransactions(), getReservedList(), getGoals()
+        const [dash, analyticsData, reservedData, insightData] = await Promise.allSettled([
+          getDashboard(), getDashboardAnalytics(), getReservedList(), getMoneyInsights()
         ]);
 
         if (dash.status !== 'fulfilled') throw dash.reason;
 
         setDashboard(dash.value);
-        setTransactions(txns.status === 'fulfilled' && Array.isArray(txns.value) ? txns.value : []);
+        setAnalytics(analyticsData.status === 'fulfilled' ? analyticsData.value : null);
+        setTransactions(analyticsData.status === 'fulfilled' && Array.isArray(analyticsData.value?.recentTransactions)
+          ? analyticsData.value.recentTransactions : []);
         setReserved(reservedData.status === 'fulfilled' && Array.isArray(reservedData.value) ? reservedData.value : []);
-        setGoals(goalData.status === 'fulfilled' && Array.isArray(goalData.value) ? goalData.value : []);
+        setGoals(analyticsData.status === 'fulfilled' && Array.isArray(analyticsData.value?.goalProgress)
+          ? analyticsData.value.goalProgress : []);
+        setInsights(insightData.status === 'fulfilled' && Array.isArray(insightData.value) ? insightData.value : []);
+        setInsightsError(insightData.status === 'rejected' ? apiErrorMessage(insightData.reason, 'Insights are unavailable.') : '');
         setError(null);
       } catch (err) {
         console.error(err);
@@ -92,7 +102,7 @@ const Dashboard = () => {
 
   // Reserved snapshot: PENDING items due this month only
   const currentMonthReserved = reserved.filter(
-    r => r.status === 'PENDING' && isCurrentMonth(r.dueDate)
+    r => r.status !== 'PAID' && isCurrentMonth(r.dueDate)
   );
   const upcomingReserved = reserved.filter(r => r.status === 'UPCOMING');
   const previewItems     = [...currentMonthReserved, ...upcomingReserved].slice(0, 4);
@@ -103,11 +113,11 @@ const Dashboard = () => {
       <DashboardHeader userName={displayName} />
 
       <SummaryCards
-        totalSpent={dashboard?.totalSpent || 0}
-        totalReserved={dashboard?.totalReserved || 0}
-        totalGoalSavings={dashboard?.goalSaved || 0}
-        spendableBalance={spendableBalance}
+        dashboard={dashboard}
       />
+
+      <MoneyInsights insights={insights} error={insightsError} loading={false} />
+      <DashboardCharts dashboard={dashboard} analytics={analytics} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 

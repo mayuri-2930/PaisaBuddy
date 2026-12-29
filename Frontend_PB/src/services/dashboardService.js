@@ -4,3 +4,7 @@ import api from './api';
 export const getDashboard = async () => {
   return await api.get('/dashboard');
 };
+
+export const getDashboardAnalytics = async () => api.get('/dashboard/analytics');
+
+export const getMoneyInsights = async () => api.get('/dashboard/insights');

@@ -5,6 +5,7 @@ import ReservedCard from '../../components/ReservedCard';
 const TABS = [
   { key: 'all',      label: 'All' },
   { key: 'active',   label: 'This Month' },
+  { key: 'overdue',  label: 'Overdue' },
   { key: 'upcoming', label: 'Upcoming' },
   { key: 'paid',     label: 'Paid' },
 ];
@@ -17,16 +18,18 @@ function isThisMonth(dateStr) {
 }
 
 function filterReserved(reserved, tab) {
+  const isOverdue = r => r.status !== 'PAID' && r.dueDate && new Date(`${r.dueDate}T00:00:00`) < new Date(new Date().toDateString());
   switch (tab) {
     case 'active':
-      // Only show items that are NOT paid, NOT upcoming, AND whose dueDate falls in the current month
       return reserved.filter(r =>
         r.status !== 'PAID' &&
-        r.status !== 'UPCOMING' &&
-        isThisMonth(r.dueDate)
+        !isOverdue(r) && isThisMonth(r.dueDate)
       );
+    case 'overdue':
+      return reserved.filter(isOverdue);
     case 'upcoming':
-      return reserved.filter(r => r.status === 'UPCOMING');
+      return reserved.filter(r => r.status === 'UPCOMING' && !isOverdue(r)
+        && new Date(`${r.dueDate}T00:00:00`) > new Date(new Date().toDateString()));
     case 'paid':
       return reserved.filter(r => r.status === 'PAID');
     default:
@@ -34,7 +37,7 @@ function filterReserved(reserved, tab) {
   }
 }
 
-const ReservedList = ({ reserved, onPay, onDelete }) => {
+const ReservedList = ({ reserved, onPay, onDelete, busyAction }) => {
   const [tab, setTab] = useState('active');
 
   const filtered = filterReserved(reserved, tab);
@@ -75,6 +78,7 @@ const ReservedList = ({ reserved, onPay, onDelete }) => {
       {filtered.length === 0 ? (
         <div className="py-12 text-center text-slate-400 dark:text-slate-500">
           {tab === 'active'   && 'No reserved expenses due this month.'}
+          {tab === 'overdue'  && 'No overdue payments.'}
           {tab === 'upcoming' && 'No upcoming reserved expenses.'}
           {tab === 'paid'     && 'No paid expenses yet.'}
           {tab === 'all'      && 'No reserved expenses. Add one above!'}
@@ -82,7 +86,8 @@ const ReservedList = ({ reserved, onPay, onDelete }) => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filtered.map(r => (
-            <ReservedCard key={r.id} reserved={r} onPay={onPay} onDelete={onDelete} />
+            <ReservedCard key={r.id} reserved={r} onPay={onPay} onDelete={onDelete}
+              busyAction={busyAction?.id === r.id ? busyAction.action : null} />
           ))}
         </div>
       )}

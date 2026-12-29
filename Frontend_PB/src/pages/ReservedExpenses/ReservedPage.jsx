@@ -8,50 +8,73 @@ import AddReservedForm from './AddReservedForm';
 import Card from '../../components/Card';
 import { formatCurrency } from '../../utils/dateFormatter';
 import { Lock, CheckCircle2 } from 'lucide-react';
+import { apiErrorMessage } from '../../utils/apiError';
 
 const ReservedPage = () => {
   const [reserved, setReserved] = useState([]);
   const [refresh, setRefresh] = useState(0);
+  const [error, setError] = useState('');
+  const [busyAction, setBusyAction] = useState(null);
 
   useEffect(() => {
     const fetch = async () => {
-      const data = await getReservedList();
-      setReserved(Array.isArray(data) ? data : []);
+      try {
+        const data = await getReservedList();
+        setReserved(Array.isArray(data) ? data : []);
+        setError('');
+      } catch (err) {
+        setError(apiErrorMessage(err, 'Could not load reserved expenses.'));
+      }
     };
     fetch();
   }, [refresh]);
 
   const handlePay = async (id) => {
-    await markReservedPaid(id);
-    setRefresh(prev => prev + 1);
+    if (busyAction) return;
+    setBusyAction({ id, action: 'pay' });
+    try {
+      await markReservedPaid(id);
+      setError('');
+      setRefresh(prev => prev + 1);
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Could not record this payment.'));
+    } finally {
+      setBusyAction(null);
+    }
   };
 
   const handleDelete = async (id) => {
-    await deleteReserved(id);
-    setRefresh(prev => prev + 1);
+    if (busyAction) return;
+    setBusyAction({ id, action: 'delete' });
+    try {
+      await deleteReserved(id);
+      setError('');
+      setRefresh(prev => prev + 1);
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Could not delete this reserved expense.'));
+    } finally {
+      setBusyAction(null);
+    }
   };
 
-  // This Month = PENDING (not yet paid, due this month)
+  const now = new Date();
+  const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const isDueThisMonth = (item) => item.status !== 'PAID' && item.dueDate?.slice(0, 7) === monthKey;
+
+  // Include only unpaid reservations due this month in the dashboard-like summary.
   const currentMonthTotal = reserved
-    .filter(r => r.status === 'PENDING')
+    .filter(isDueThisMonth)
     .reduce((s, r) => s + (r.amount || 0), 0);
 
-  const currentMonthCount = reserved.filter(r => r.status === 'PENDING').length;
+  const currentMonthCount = reserved.filter(isDueThisMonth).length;
 
-  // Paid This Month = PAID with paidDate in current month
-  const now = new Date();
+  // Paid This Month = paidDate in the current month.
   const paidThisMonthTotal = reserved
-    .filter(r => {
-      if (r.status !== 'PAID' || !r.paidDate) return false;
-      const pd = new Date(r.paidDate);
-      return pd.getMonth() === now.getMonth() && pd.getFullYear() === now.getFullYear();
-    })
+    .filter(r => r.status === 'PAID' && r.paidDate?.slice(0, 7) === monthKey)
     .reduce((s, r) => s + (r.amount || 0), 0);
 
   const paidThisMonthCount = reserved.filter(r => {
-    if (r.status !== 'PAID' || !r.paidDate) return false;
-    const pd = new Date(r.paidDate);
-    return pd.getMonth() === now.getMonth() && pd.getFullYear() === now.getFullYear();
+    return r.status === 'PAID' && r.paidDate?.slice(0, 7) === monthKey;
   }).length;
 
   return (
@@ -61,6 +84,7 @@ const ReservedPage = () => {
         <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Reserved Expenses</h1>
         <AddReservedForm onSuccess={() => setRefresh(prev => prev + 1)} />
       </div>
+      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">{error}</p>}
 
       {/* 2-card summary: This Month + Paid This Month */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -88,7 +112,7 @@ const ReservedPage = () => {
       </div>
 
       <Card>
-        <ReservedList reserved={reserved} onPay={handlePay} onDelete={handleDelete} />
+        <ReservedList reserved={reserved} onPay={handlePay} onDelete={handleDelete} busyAction={busyAction} />
       </Card>
     </div>
   );

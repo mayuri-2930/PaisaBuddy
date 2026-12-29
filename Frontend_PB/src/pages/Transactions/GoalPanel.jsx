@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Target, CalendarDays, PiggyBank, Wallet } from 'lucide-react';
 import Card from '../../components/Card';
 import InputField from '../../components/InputField';
-import { contributeToGoal, createGoal, getGoals } from '../../services/goalService';
+import { contributeToGoal, createGoal } from '../../services/goalService';
 import { formatCurrency, formatDate } from '../../utils/dateFormatter';
+import { apiErrorMessage } from '../../utils/apiError';
 
 const GoalPanel = ({ goals, loading, spendableBalance, onGoalsUpdated }) => {
   const [submittingGoal, setSubmittingGoal] = useState(false);
@@ -11,6 +12,7 @@ const GoalPanel = ({ goals, loading, spendableBalance, onGoalsUpdated }) => {
   const [formError, setFormError] = useState('');
   const [form, setForm] = useState({
     title: '',
+    description: '',
     targetAmount: '',
     targetDate: '',
   });
@@ -36,20 +38,21 @@ const GoalPanel = ({ goals, loading, spendableBalance, onGoalsUpdated }) => {
       setSubmittingGoal(true);
       await createGoal({
         title: form.title,
-        targetAmount: Number(form.targetAmount),
+        targetAmount: form.targetAmount,
+        description: form.description,
         targetDate: form.targetDate,
       });
 
       setForm({
         title: '',
+        description: '',
         targetAmount: '',
         targetDate: '',
       });
       setFormError('');
       await onGoalsUpdated();
     } catch (err) {
-      console.error(err);
-      setFormError('Failed to create goal.');
+      setFormError(apiErrorMessage(err, 'Failed to create goal.'));
     } finally {
       setSubmittingGoal(false);
     }
@@ -70,13 +73,12 @@ const GoalPanel = ({ goals, loading, spendableBalance, onGoalsUpdated }) => {
 
     try {
       setSavingGoalId(goalId);
-      await contributeToGoal(goalId, amount);
+      await contributeToGoal(goalId, contributionInputs[goalId]);
       setContributionInputs((current) => ({ ...current, [goalId]: '' }));
       setFormError('');
       await onGoalsUpdated();
     } catch (err) {
-      console.error(err);
-      setFormError('Failed to save money to this goal.');
+      setFormError(apiErrorMessage(err, 'Failed to save money to this goal.'));
     } finally {
       setSavingGoalId(null);
     }
@@ -110,8 +112,16 @@ const GoalPanel = ({ goals, loading, spendableBalance, onGoalsUpdated }) => {
           onChange={(e) => setForm({ ...form, title: e.target.value })}
         />
         <InputField
+          label="Description (optional)"
+          placeholder="What are you saving for?"
+          value={form.description}
+          onChange={(e) => setForm({ ...form, description: e.target.value })}
+        />
+        <InputField
           label="Target Amount"
           type="number"
+          min="0.01"
+          step="0.01"
           placeholder="50000"
           value={form.targetAmount}
           onChange={(e) => setForm({ ...form, targetAmount: e.target.value })}
@@ -160,6 +170,7 @@ const GoalPanel = ({ goals, loading, spendableBalance, onGoalsUpdated }) => {
                   <h3 className="font-semibold text-slate-800 dark:text-slate-100">
                     {goal.title}
                   </h3>
+                  {goal.description && <p className="mt-1 max-w-xl text-sm text-slate-500 dark:text-slate-400">{goal.description}</p>}
                   <div className="mt-2 flex flex-wrap gap-4 text-sm text-slate-500 dark:text-slate-400">
                     <span className="flex items-center gap-1">
                       <Target size={14} />
@@ -191,7 +202,8 @@ const GoalPanel = ({ goals, loading, spendableBalance, onGoalsUpdated }) => {
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <input
                   type="number"
-                  min="0"
+                  min="0.01"
+                  step="0.01"
                   placeholder="Save amount"
                   value={contributionInputs[goal.id] || ''}
                   onChange={(e) => setContributionInputs((current) => ({ ...current, [goal.id]: e.target.value }))}
@@ -209,6 +221,9 @@ const GoalPanel = ({ goals, loading, spendableBalance, onGoalsUpdated }) => {
                   Remaining to target: {formatCurrency(goal.remainingAmount || 0)}
                 </p>
               </div>
+              <p className={`mt-2 text-xs ${goal.feasible ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>
+                Suggested monthly contribution: {formatCurrency(goal.monthlyContributionSuggestion || 0)} · {goal.feasible ? 'within the current estimated monthly savings capacity' : 'above the current estimated monthly savings capacity'}
+              </p>
             </div>
           ))
         )}

@@ -1,14 +1,23 @@
 package com.paisabuddy.backend.dto;
 
+import java.math.BigDecimal;
+
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotNull;
+
 public class GoalContributionRequest {
 
-    private Double amount;
+    @NotNull
+    @DecimalMin(value = "0.01")
+    @Digits(integer = 17, fraction = 2)
+    private BigDecimal amount;
 
-    public Double getAmount() {
+    public BigDecimal getAmount() {
         return amount;
     }
 
-    public void setAmount(Double amount) {
+    public void setAmount(BigDecimal amount) {
         this.amount = amount;
     }
 }

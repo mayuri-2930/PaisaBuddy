@@ -2,6 +2,7 @@ package com.paisabuddy.backend.model;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -25,8 +26,8 @@ public class Transaction {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
-    private Double amount;
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal amount;
 
     @Column(nullable = false)
     private String category;
@@ -34,6 +35,7 @@ public class Transaction {
     @Column(nullable = false)
     private String description;
 
+    @Column(nullable = false)
     private LocalDate date;
 
     @Enumerated(EnumType.STRING)
@@ -43,6 +45,9 @@ public class Transaction {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "source_key", unique = true, length = 120)
+    private String sourceKey;
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
@@ -51,12 +56,12 @@ public class Transaction {
     }
 
     @ManyToOne(optional = false)
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
     public Transaction() {}
 
-    public Transaction(Double amount, String category, String description,
+    public Transaction(BigDecimal amount, String category, String description,
                        LocalDate date, Type type, User user) {
         this.amount = amount;
         this.category = category;
@@ -67,19 +72,21 @@ public class Transaction {
     }
 
     public Long getId() { return id; }
-    public Double getAmount() { return amount; }
+    public BigDecimal getAmount() { return amount; }
     public String getCategory() { return category; }
     public String getDescription() { return description; }
     public LocalDate getDate() { return date; }
     public Type getType() { return type; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public String getSourceKey() { return sourceKey; }
     public User getUser() { return user; }
 
-    public void setAmount(Double amount) { this.amount = amount; }
+    public void setAmount(BigDecimal amount) { this.amount = amount; }
     public void setCategory(String category) { this.category = category; }
     public void setDescription(String description) { this.description = description; }
     public void setDate(LocalDate date) { this.date = date; }
     public void setType(Type type) { this.type = type; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public void setSourceKey(String sourceKey) { this.sourceKey = sourceKey; }
     public void setUser(User user) { this.user = user; }
 }

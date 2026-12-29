@@ -1,7 +1,7 @@
 // src/components/InputField.jsx
 import React from 'react';
 
-const InputField = ({ label, type = 'text', value, onChange, placeholder, error, icon: Icon, required = false }) => {
+const InputField = ({ label, type = 'text', value, onChange, placeholder, error, icon: Icon, required = false, min, step, disabled = false }) => {
   return (
     <div className="mb-4">
       {label && (
@@ -16,6 +16,9 @@ const InputField = ({ label, type = 'text', value, onChange, placeholder, error,
           value={value}
           onChange={onChange}
           placeholder={placeholder}
+          min={min}
+          step={step}
+          disabled={disabled}
           className={`w-full rounded-xl border px-4 py-2.5 text-navy-700 transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-violet-200 dark:text-lavender-100 dark:placeholder:text-violet-300/30 dark:focus:ring-violet-800 ${
             error
               ? 'border-garnet-300 bg-blush-50 dark:border-garnet-700/60 dark:bg-garnet-900/10'

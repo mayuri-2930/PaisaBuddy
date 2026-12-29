@@ -1,64 +1,69 @@
 package com.paisabuddy.backend.controller;
 
 import java.util.List;
+import java.time.LocalDate;
 
+import com.paisabuddy.backend.dto.CreditRequest;
+import com.paisabuddy.backend.dto.TransactionRequest;
+import com.paisabuddy.backend.dto.TransactionResponse;
+import com.paisabuddy.backend.dto.TransactionUpdateRequest;
+import com.paisabuddy.backend.model.Transaction;
+import com.paisabuddy.backend.service.TransactionService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.paisabuddy.backend.model.Transaction;
-import com.paisabuddy.backend.model.User;
-import com.paisabuddy.backend.service.TransactionService;
-import com.paisabuddy.backend.service.UserService;
 
 @RestController
 @RequestMapping("/api/transaction")
 public class TransactionController {
 
     private final TransactionService transactionService;
-    private final UserService userService;
 
-    public TransactionController(TransactionService transactionService, UserService userService) {
+    public TransactionController(TransactionService transactionService) {
         this.transactionService = transactionService;
-        this.userService = userService;
     }
 
-    /** Add a DEBIT transaction. Blocked if spendable is insufficient. */
     @PostMapping
-    public ResponseEntity<?> addTransaction(@RequestBody Transaction transaction) {
-        User user = getAuthenticatedUser();
-        if (user == null) return ResponseEntity.status(401).build();
-        try {
-            return ResponseEntity.ok(transactionService.addTransaction(user.getId(), transaction));
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+    public ResponseEntity<TransactionResponse> addExpense(@Valid @RequestBody TransactionRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(TransactionResponse.from(transactionService.addExpense(request)));
     }
 
-    /** Add a CREDIT transaction (bonus, freelance, etc.). Always allowed. */
     @PostMapping("/credit")
-    public ResponseEntity<Transaction> addCredit(@RequestBody Transaction transaction) {
-        User user = getAuthenticatedUser();
-        if (user == null) return ResponseEntity.status(401).build();
-        return ResponseEntity.ok(transactionService.addCredit(user.getId(), transaction));
+    public ResponseEntity<TransactionResponse> addCredit(@Valid @RequestBody CreditRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(TransactionResponse.from(transactionService.addCredit(request)));
     }
 
-    /** All transactions sorted latest first. */
     @GetMapping
-    public ResponseEntity<List<Transaction>> getTransactions() {
-        User user = getAuthenticatedUser();
-        if (user == null) return ResponseEntity.status(401).build();
-        return ResponseEntity.ok(transactionService.getTransactions(user.getId()));
+    public ResponseEntity<List<TransactionResponse>> getTransactions(
+            @RequestParam(required = false) Transaction.Type type,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) LocalDate from,
+            @RequestParam(required = false) LocalDate to,
+            @RequestParam(required = false) String search) {
+        return ResponseEntity.ok(transactionService.searchCurrentUserTransactions(type, category, from, to, search).stream()
+                .map(TransactionResponse::from).toList());
     }
 
-    private User getAuthenticatedUser() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || auth.getName() == null) return null;
-        return userService.findUserByEmail(auth.getName()).orElse(null);
+    @PutMapping("/{id}")
+    public ResponseEntity<TransactionResponse> update(@PathVariable Long id,
+                                                       @Valid @RequestBody TransactionUpdateRequest request) {
+        return ResponseEntity.ok(TransactionResponse.from(transactionService.updateTransaction(id, request)));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        transactionService.deleteTransaction(id);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { addReserved, checkReservedFit } from '../../services/reservedService';
 import { PlusCircle, X, AlertTriangle, CalendarClock } from 'lucide-react';
+import { apiErrorMessage } from '../../utils/apiError';
 
 const FREQUENCY_OPTIONS = [
   { value: 'ONE_TIME',  label: 'One Time' },
@@ -51,8 +52,8 @@ const AddReservedForm = ({ onSuccess }) => {
       reset();
       setOpen(false);
       if (onSuccess) onSuccess();
-    } catch {
-      setError('Failed to add reserved expense.');
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Failed to add reserved expense.'));
     } finally {
       setLoading(false);
     }
@@ -82,9 +83,9 @@ const AddReservedForm = ({ onSuccess }) => {
 
       // Fits fine — proceed normally
       await submitReserved(payload, false);
-    } catch {
+    } catch (err) {
       setLoading(false);
-      setError('Could not verify balance. Please try again.');
+      setError(apiErrorMessage(err, 'Could not verify balance. Please try again.'));
     }
   };
 
@@ -97,6 +98,7 @@ const AddReservedForm = ({ onSuccess }) => {
     <div>
       <button
         onClick={() => { setOpen(v => !v); reset(); }}
+        disabled={loading}
         className="pb-btn-primary flex items-center gap-2"
       >
         {open ? <X size={16} /> : <PlusCircle size={16} />}
@@ -199,12 +201,14 @@ const AddReservedForm = ({ onSuccess }) => {
             <div className="flex flex-col gap-2">
               <button
                 onClick={() => handlePromptChoice(false)}
+                disabled={loading}
                 className="pb-btn-primary w-full"
               >
                 Start this month anyway
               </button>
               <button
                 onClick={() => handlePromptChoice(true)}
+                disabled={loading}
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-5 py-2.5 text-sm font-semibold text-navy-700 transition hover:bg-violet-100 dark:border-violet-900/40 dark:bg-violet-950/20 dark:text-violet-200"
               >
                 <CalendarClock size={15} /> Shift to next month

@@ -1,10 +1,20 @@
 package com.paisabuddy.backend.controller;
 
-import java.time.LocalDate;
+import java.math.BigDecimal;
 
+import com.paisabuddy.backend.dto.CreditRequest;
+import com.paisabuddy.backend.dto.ProfileUpdateRequest;
+import com.paisabuddy.backend.dto.TransactionResponse;
+import com.paisabuddy.backend.dto.UserResponse;
+import com.paisabuddy.backend.model.User;
+import com.paisabuddy.backend.service.TransactionService;
+import com.paisabuddy.backend.service.UserService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,12 +22,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.transaction.annotation.Transactional;
 
-import com.paisabuddy.backend.model.Transaction;
-import com.paisabuddy.backend.model.User;
-import com.paisabuddy.backend.service.TransactionService;
-import com.paisabuddy.backend.service.UserService;
-
+@Validated
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
@@ -30,73 +37,60 @@ public class UserController {
         this.transactionService = transactionService;
     }
 
+    @GetMapping("/me")
+    public UserResponse getCurrentUser() {
+        return UserResponse.from(userService.getCurrentUser());
+    }
+
+    /** Kept for compatibility; the authenticated user must own the supplied ID. */
     @GetMapping("/{id}")
-    public User getUser(@PathVariable Long id) {
-        return userService.getUserById(id);
+    public UserResponse getUser(@PathVariable Long id) {
+        return UserResponse.from(userService.requireCurrentUserId(id));
     }
 
-    /**
-     * Update salary. If new salary > old, the difference is added to spendable
-     * via a CREDIT transaction so it shows in history.
-     * If new salary < old, the difference is noted but spendable adjusts automatically
-     * since DashboardService uses current monthlyIncome as base.
-     */
-    @PutMapping("/{id}/income")
-    public ResponseEntity<User> updateIncome(@PathVariable Long id, @RequestBody Double income) {
-        User user = userService.getUserById(id);
-        double oldIncome = user.getMonthlyIncome() != null ? user.getMonthlyIncome() : 0;
-        double diff = income - oldIncome;
-
-        user = userService.updateIncome(id, income);
-
-        if (diff > 0) {
-            // Salary increased — record the extra amount as a CREDIT transaction
-            Transaction credit = new Transaction();
-            credit.setAmount(diff);
-            credit.setCategory("Salary");
-            credit.setDescription("Salary increment: +" + String.format("₹%.0f", diff));
-            credit.setType(Transaction.Type.CREDIT);
-            credit.setDate(LocalDate.now());
-            credit.setUser(user);
-            transactionService.addCredit(user.getId(), credit);
+    @PutMapping("/me")
+    @Transactional
+    public UserResponse updateProfile(@Valid @RequestBody ProfileUpdateRequest request) {
+        User user = userService.lockCurrentUser();
+        BigDecimal previous = user.getMonthlyIncome() == null ? BigDecimal.ZERO : user.getMonthlyIncome();
+        BigDecimal delta = request.monthlyIncome().subtract(previous);
+        User updated = userService.updateProfile(user, request.name(), request.monthlyIncome());
+        if (delta.signum() > 0) {
+            transactionService.addSystemCredit(updated, delta, "Salary", "Salary increment", null);
         }
-        // If salary decreased: spendable auto-recalculates since monthlyIncome is now lower.
-        // No extra transaction needed — the lower base simply reduces spendable.
-
-        return ResponseEntity.ok(user);
+        return UserResponse.from(updated);
     }
 
-    /**
-     * Add a manual credit (bonus, freelance income, etc.).
-     * Stored as a CREDIT transaction — adds to spendable and shows in history.
-     */
+    @PutMapping("/me/income")
+    @Transactional
+    public UserResponse updateCurrentIncome(@Valid @NotNull @DecimalMin("0.00") @Digits(integer = 17, fraction = 2)
+                                             @RequestBody BigDecimal income) {
+        return UserResponse.from(updateIncomeForCurrentUser(income));
+    }
+
+    /** Kept for compatibility; the supplied ID is checked against authenticated identity. */
+    @PutMapping("/{id}/income")
+    @Transactional
+    public UserResponse updateIncome(@PathVariable Long id,
+                                     @Valid @NotNull @DecimalMin("0.00") @Digits(integer = 17, fraction = 2)
+                                     @RequestBody BigDecimal income) {
+        userService.requireCurrentUserId(id);
+        return UserResponse.from(updateIncomeForCurrentUser(income));
+    }
+
     @PostMapping("/credit")
-    public ResponseEntity<Transaction> addCredit(@RequestBody CreditRequest req) {
-        User user = getAuthenticatedUser();
-        if (user == null) return ResponseEntity.status(401).build();
-
-        Transaction credit = new Transaction();
-        credit.setAmount(req.amount);
-        credit.setCategory(req.category != null ? req.category : "Credit");
-        credit.setDescription(req.description != null ? req.description : "Manual credit");
-        credit.setType(Transaction.Type.CREDIT);
-        credit.setDate(LocalDate.now());
-
-        Transaction saved = transactionService.addCredit(user.getId(), credit);
-        return ResponseEntity.ok(saved);
+    public TransactionResponse addCredit(@Valid @RequestBody CreditRequest request) {
+        return TransactionResponse.from(transactionService.addCredit(request));
     }
 
-    // ── Auth helper ───────────────────────────────────────────────────────
-    private User getAuthenticatedUser() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || auth.getName() == null) return null;
-        return userService.findUserByEmail(auth.getName()).orElse(null);
-    }
-
-    // ── DTOs ─────────────────────────────────────────────────────────────
-    public static class CreditRequest {
-        public Double amount;
-        public String category;
-        public String description;
+    private User updateIncomeForCurrentUser(BigDecimal income) {
+        User user = userService.lockCurrentUser();
+        BigDecimal previous = user.getMonthlyIncome() == null ? BigDecimal.ZERO : user.getMonthlyIncome();
+        BigDecimal delta = income.subtract(previous);
+        User updated = userService.updateIncome(user, income);
+        if (delta.signum() > 0) {
+            transactionService.addSystemCredit(updated, delta, "Salary", "Salary increment", "SALARY_UPDATE:" + updated.getId() + ":" + java.time.YearMonth.now());
+        }
+        return updated;
     }
 }

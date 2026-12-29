@@ -1,6 +1,7 @@
 package com.paisabuddy.backend.model;
 
 import java.time.LocalDate;
+import java.math.BigDecimal;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -11,6 +12,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Table;
 
 @Entity
@@ -34,11 +37,14 @@ public class Reserved {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, length = 160)
     private String title;
 
-    private Double amount;
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal amount;
 
     /** The date this specific instance is due */
+    @Column(nullable = false)
     private LocalDate dueDate;
 
     /** The date the user actually paid (set when marked PAID) */
@@ -48,6 +54,7 @@ public class Reserved {
     private LocalDate paymentDate;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private Status status = Status.PENDING;
 
     @Enumerated(EnumType.STRING)
@@ -67,8 +74,12 @@ public class Reserved {
      */
     private Long parentId;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id")
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "payment_transaction_id", unique = true)
+    private Transaction paymentTransaction;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
     public Reserved() {}
@@ -81,8 +92,8 @@ public class Reserved {
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
 
-    public Double getAmount() { return amount; }
-    public void setAmount(Double amount) { this.amount = amount; }
+    public BigDecimal getAmount() { return amount; }
+    public void setAmount(BigDecimal amount) { this.amount = amount; }
 
     public LocalDate getDueDate() { return dueDate; }
     public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
@@ -107,6 +118,9 @@ public class Reserved {
 
     public Long getParentId() { return parentId; }
     public void setParentId(Long parentId) { this.parentId = parentId; }
+
+    public Transaction getPaymentTransaction() { return paymentTransaction; }
+    public void setPaymentTransaction(Transaction paymentTransaction) { this.paymentTransaction = paymentTransaction; }
 
     public User getUser() { return user; }
     public void setUser(User user) { this.user = user; }

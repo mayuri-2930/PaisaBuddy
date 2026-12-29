@@ -4,21 +4,27 @@ import { useAuth } from '../contexts/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 import InputField from '../components/InputField';
 import { Mail, Lock } from 'lucide-react';
+import { apiErrorMessage } from '../utils/apiError';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+    setSubmitting(true);
     try {
       await login(email, password);
       navigate('/');
     } catch (err) {
-      setError('Invalid credentials');
+      setError(apiErrorMessage(err, 'Invalid email or password.'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -30,7 +36,7 @@ const Login = () => {
           <InputField icon={Mail} placeholder="Email" type="email" value={email} onChange={e => setEmail(e.target.value)} required />
           <InputField icon={Lock} placeholder="Password" type="password" value={password} onChange={e => setPassword(e.target.value)} required />
           {error && <p className="text-red-500 text-sm">{error}</p>}
-          <button type="submit" className="w-full bg-emerald-600 text-white py-2.5 rounded-xl font-semibold hover:bg-emerald-700">Login</button>
+          <button type="submit" disabled={submitting} className="w-full bg-emerald-600 text-white py-2.5 rounded-xl font-semibold hover:bg-emerald-700 disabled:opacity-60">{submitting ? 'Signing in…' : 'Login'}</button>
         </form>
         <p className="text-center text-sm mt-6">Don't have an account? <Link to="/register" className="text-emerald-600 font-medium">Sign up</Link></p>
       </div>

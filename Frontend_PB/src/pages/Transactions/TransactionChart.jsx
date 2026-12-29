@@ -41,7 +41,7 @@ const TransactionChart = ({ transactions = [], goalContributions = [] }) => {
 
     // 1. All regular + [Reserved] transactions from backend
     transactions
-      .filter(t => Number(t.amount) > 0)
+      .filter(t => t.type === 'DEBIT' && Number(t.amount) > 0)
       .forEach(t => {
         const cat = t.category || 'Other';
         map[cat] = (map[cat] || 0) + Number(t.amount);
@@ -67,7 +67,7 @@ const TransactionChart = ({ transactions = [], goalContributions = [] }) => {
 
   const topTxn = useMemo(() => {
     const all = [
-      ...transactions.filter(t => Number(t.amount) > 0),
+      ...transactions.filter(t => t.type === 'DEBIT' && Number(t.amount) > 0),
       ...goalContributions.filter(c => Number(c.amount) > 0),
     ];
     return all.reduce((a, b) => (Number(a?.amount) > Number(b?.amount) ? a : b), null);

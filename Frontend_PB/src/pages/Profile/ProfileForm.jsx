@@ -6,6 +6,7 @@ import { addCredit } from '../../services/transactionService';
 import { formatCurrency } from '../../utils/dateFormatter';
 import { PlusCircle, X } from 'lucide-react';
 import api from '../../services/api';
+import { apiErrorMessage } from '../../utils/apiError';
 
 const CREDIT_CATEGORIES = [
   'Bonus', 'Freelance', 'Investment Return',
@@ -32,17 +33,27 @@ const ProfileForm = ({ user, onUpdate }) => {
 
   const handleSave = async () => {
     if (!name.trim()) return;
+    const income = Number(monthlyIncome);
+    if (!Number.isFinite(income) || income < 0 || Math.round(income * 100) !== income * 100) {
+      setError('Enter a valid monthly income with no more than two decimal places.');
+      return;
+    }
     setSaving(true);
+    setError('');
     try {
-      // Update salary on backend
-      await api.put(`/users/${user.id}/income`, parseFloat(monthlyIncome) || 0);
-    } catch (e) { /* non-fatal */ }
-    // Update local context
-    const updated = { ...user, name: name.trim(), email, monthlyIncome: parseFloat(monthlyIncome) || 0 };
-    onUpdate(updated);
-    updateUser(updated);
-    setTimeout(() => { setSaving(false); setSaved(true); }, 400);
-    setTimeout(() => setSaved(false), 2500);
+      const response = await api.put('/users/me', { name: name.trim(), monthlyIncome: income });
+      const updated = { ...user, ...response };
+      onUpdate(updated);
+      updateUser(updated);
+      setName(updated.name || '');
+      setMonthlyIncome(updated.monthlyIncome ?? 0);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch (e) {
+      setError(e.response?.data?.message || 'Could not save profile changes.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleAddCredit = async () => {
@@ -57,8 +68,8 @@ const ProfileForm = ({ user, onUpdate }) => {
       });
       setCreditAmount(''); setCreditDesc(''); setCreditDone(true);
       setTimeout(() => { setCreditDone(false); setShowCredit(false); }, 2000);
-    } catch {
-      setError('Failed to add credit.');
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Failed to add credit.'));
     } finally {
       setCreditLoading(false);
     }
@@ -87,7 +98,7 @@ const ProfileForm = ({ user, onUpdate }) => {
         <div className="space-y-4">
           {[
             { label: 'Full Name',        val: name,          set: setName,          type: 'text' },
-            { label: 'Email Address',    val: email,         set: setEmail,         type: 'email' },
+            { label: 'Email Address',    val: email,         set: setEmail,         type: 'email', readOnly: true },
             { label: 'Monthly Salary (₹)', val: monthlyIncome, set: setMonthlyIncome, type: 'number' },
           ].map(f => (
             <div key={f.label}>
@@ -96,6 +107,9 @@ const ProfileForm = ({ user, onUpdate }) => {
                 type={f.type}
                 value={f.val}
                 onChange={e => f.set(e.target.value)}
+                readOnly={f.readOnly}
+                min={f.label.includes('Salary') ? '0' : undefined}
+                step={f.label.includes('Salary') ? '0.01' : undefined}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
             </div>
@@ -105,6 +119,8 @@ const ProfileForm = ({ user, onUpdate }) => {
             If you increase your salary, the difference will be added as a credit transaction.
             If decreased, your spendable balance adjusts automatically.
           </p>
+
+          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
           <button
             onClick={handleSave}
@@ -140,7 +156,7 @@ const ProfileForm = ({ user, onUpdate }) => {
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Amount (₹)</label>
                 <input
-                  type="number" min="0" placeholder="0.00"
+              type="number" min="0.01" step="0.01" placeholder="0.00"
                   value={creditAmount} onChange={e => setCreditAmount(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />

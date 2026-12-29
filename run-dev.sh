@@ -8,6 +8,12 @@ BACKEND_PORT="${BACKEND_PORT:-8081}"
 FRONTEND_PORT="${FRONTEND_PORT:-3000}"
 FRONTEND_HOST="${FRONTEND_HOST:-127.0.0.1}"
 
+if [[ -z "${JWT_SECRET:-}" ]]; then
+  echo "JWT_SECRET is required before starting PaisaBuddy."
+  echo "For local development, run: export JWT_SECRET=\$(openssl rand -base64 32)"
+  exit 1
+fi
+
 mkdir -p "${LOG_DIR}"
 
 wait_for_http() {

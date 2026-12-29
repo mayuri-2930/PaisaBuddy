@@ -16,8 +16,7 @@ const FREQ_LABELS = {
  */
 function deriveStatus(reserved) {
   if (reserved.status === 'PAID') return 'PAID';
-  if (reserved.status === 'UPCOMING') return 'UPCOMING';
-
+  if (!reserved.dueDate) return reserved.status === 'UPCOMING' ? 'UPCOMING' : 'PENDING';
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const due = new Date(reserved.dueDate);
@@ -26,6 +25,7 @@ function deriveStatus(reserved) {
   const diffDays = Math.floor((due - today) / 86400000);
 
   if (diffDays < 0)  return 'OVERDUE';
+  if (reserved.status === 'UPCOMING' && diffDays > 0) return 'UPCOMING';
   if (diffDays === 0) return 'DUE_TODAY';
   if (diffDays <= 7) return 'DUE_SOON';
   return 'PENDING';
@@ -40,7 +40,7 @@ const STATUS_CONFIG = {
   UPCOMING:  { label: 'Upcoming',   color: 'text-indigo-500 dark:text-indigo-400',   bg: 'bg-indigo-50 dark:bg-indigo-950/20',   icon: CalendarClock },
 };
 
-const ReservedCard = ({ reserved, onPay, onDelete }) => {
+const ReservedCard = ({ reserved, onPay, onDelete, busyAction }) => {
   const derived   = deriveStatus(reserved);
   const cfg       = STATUS_CONFIG[derived];
   const StatusIcon = cfg.icon;
@@ -83,19 +83,21 @@ const ReservedCard = ({ reserved, onPay, onDelete }) => {
           {!isPaid && !isUpcoming && (
             <button
               onClick={() => onPay(reserved.id)}
+              disabled={busyAction === 'pay'}
               title="Mark as Paid"
-              className="rounded-lg bg-emerald-100 p-2 text-emerald-700 transition hover:bg-emerald-200 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/70"
+              className="rounded-lg bg-emerald-100 p-2 text-emerald-700 transition hover:bg-emerald-200 disabled:opacity-50 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/70"
             >
               <CheckCircle size={16} />
             </button>
           )}
-          <button
+          {!isPaid && <button
             onClick={() => onDelete(reserved.id)}
+            disabled={busyAction === 'delete'}
             title="Delete"
-            className="rounded-lg bg-slate-100 p-2 text-slate-400 transition hover:bg-red-100 hover:text-red-600 dark:bg-slate-800 dark:text-slate-500"
+            className="rounded-lg bg-slate-100 p-2 text-slate-400 transition hover:bg-red-100 hover:text-red-600 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-500"
           >
             <Trash2 size={16} />
-          </button>
+          </button>}
         </div>
       </div>
 

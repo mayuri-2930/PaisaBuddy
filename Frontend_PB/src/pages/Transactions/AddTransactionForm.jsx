@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { addTransaction } from '../../services/transactionService';
 import { formatCurrency } from '../../utils/dateFormatter';
+import { apiErrorMessage } from '../../utils/apiError';
 
 const CATEGORIES = [
   'Food & Beverages',
@@ -51,7 +52,7 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
     e.preventDefault();
     setError('');
 
-    const amount = parseFloat(form.amount);
+      const amount = Number(form.amount);
 
     if (!form.amount || amount <= 0) {
       setError('Enter a valid amount.');
@@ -74,7 +75,7 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
     setLoading(true);
     try {
       await addTransaction({
-        amount,
+        amount: form.amount,
         category: form.category,
         description: form.description || form.category,
         date: form.date,
@@ -82,8 +83,8 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
       setForm({ amount: '', description: '', category: 'Food & Beverages', date: today() });
       setError('');
       if (onSuccess) onSuccess();
-    } catch {
-      setError('Failed to add transaction. Please try again.');
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Failed to add transaction. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -129,13 +130,14 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
   );
 
   const categorySelect = (
-    <select
+    <input
+      list="expense-category-options"
+      maxLength="100"
+      placeholder="Category"
       value={form.category}
       onChange={e => set('category', e.target.value)}
       className={`${inputBase} ${compact ? 'w-full' : ''}`}
-    >
-      {CATEGORIES.map(c => <option key={c}>{c}</option>)}
-    </select>
+    />
   );
 
   const descriptionInput = (
@@ -173,6 +175,9 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
   if (compact) {
     return (
       <form onSubmit={handleSubmit} className="space-y-3">
+        <datalist id="expense-category-options">
+          {CATEGORIES.map(c => <option key={c} value={c} />)}
+        </datalist>
         {hasSpendableCheck && spendableBalance > 0 && (
           <p className="text-xs text-[#9C9486] dark:text-[#7E8499]">
             Available to spend:{' '}
@@ -201,6 +206,9 @@ const AddTransactionForm = ({ onSuccess, compact = false, spendableBalance }) =>
       onSubmit={handleSubmit}
       className="flex flex-wrap items-end gap-3 rounded-xl border border-[#E6DDD0] bg-white/80 p-4 shadow-sm dark:border-[#2A3145] dark:bg-[#161B28]/80"
     >
+      <datalist id="expense-category-options">
+        {CATEGORIES.map(c => <option key={c} value={c} />)}
+      </datalist>
       {hasSpendableCheck && spendableBalance > 0 && (
         <p className="w-full text-xs text-[#9C9486] dark:text-[#7E8499] -mb-1">
           Spendable:{' '}

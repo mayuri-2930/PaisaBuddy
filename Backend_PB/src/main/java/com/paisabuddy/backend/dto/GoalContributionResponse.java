@@ -1,14 +1,15 @@
 package com.paisabuddy.backend.dto;
 
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 public class GoalContributionResponse {
 
     private Long id;
-    private Double amount;
+    private BigDecimal amount;
     private LocalDateTime contributedAt;
 
-    public GoalContributionResponse(Long id, Double amount, LocalDateTime contributedAt) {
+    public GoalContributionResponse(Long id, BigDecimal amount, LocalDateTime contributedAt) {
         this.id = id;
         this.amount = amount;
         this.contributedAt = contributedAt;
@@ -18,7 +19,7 @@ public class GoalContributionResponse {
         return id;
     }
 
-    public Double getAmount() {
+    public BigDecimal getAmount() {
         return amount;
     }
 

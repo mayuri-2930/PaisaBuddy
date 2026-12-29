@@ -17,10 +17,11 @@ export const loginUser = async (email, password) => {
 
   const response = await api.post('/auth/login', { email, password });
   const token = response?.token;
+  if (!token) throw new Error('Authentication response did not include a token.');
   localStorage.setItem('token', token);
 
   const stored = getStoredUser();
-  const user = (stored?.email === email) ? stored : { email };
+  const user = response?.user || ((stored?.email?.toLowerCase() === email.trim().toLowerCase()) ? stored : { email });
 
   return { token, user };
 };
@@ -28,16 +29,17 @@ export const loginUser = async (email, password) => {
 export const registerUser = async (userData) => {
   localStorage.removeItem('token');
 
-  const user = await api.post('/auth/register', userData);
+  const registeredUser = await api.post('/auth/register', userData);
 
   const loginResponse = await api.post('/auth/login', {
     email: userData.email,
     password: userData.password,
   });
   const token = loginResponse?.token;
+  if (!token) throw new Error('Authentication response did not include a token.');
   localStorage.setItem('token', token);
 
-  return { token, user };
+  return { token, user: loginResponse?.user || registeredUser };
 };
 
 export const logoutUser = () => {

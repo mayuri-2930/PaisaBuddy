@@ -2,7 +2,7 @@
 import React from 'react';
 import { categoryColors, getCategoryIcon } from '../utils/categoryColors';
 import { formatCurrency } from '../utils/dateFormatter';
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Pencil, Trash2 } from 'lucide-react';
 
 const formatDateTime = (createdAt, date) => {
   const raw = createdAt || date;
@@ -17,7 +17,7 @@ const formatDateTime = (createdAt, date) => {
   return dateStr;
 };
 
-const TransactionCard = ({ transaction }) => {
+const TransactionCard = ({ transaction, onEdit, onDelete }) => {
   const isCredit   = transaction.type === 'CREDIT';
   const Icon       = getCategoryIcon(transaction.category);
   const color      = categoryColors[transaction.category] || categoryColors.Other;
@@ -61,6 +61,14 @@ const TransactionCard = ({ transaction }) => {
         {isCredit ? <ArrowDownLeft size={14} /> : <ArrowUpRight size={14} />}
         {isCredit ? '+' : '-'}{formatCurrency(Math.abs(transaction.amount))}
       </div>
+      {(onEdit || onDelete) && (
+        <div className="ml-2 flex shrink-0 gap-1">
+          {onEdit && <button type="button" aria-label="Edit transaction" title="Edit" onClick={onEdit}
+            className="rounded-lg p-2 text-slate-500 hover:bg-white hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white"><Pencil size={15} /></button>}
+          {onDelete && <button type="button" aria-label="Delete transaction" title="Delete" onClick={onDelete}
+            className="rounded-lg p-2 text-rose-500 hover:bg-white dark:hover:bg-slate-800"><Trash2 size={15} /></button>}
+        </div>
+      )}
     </div>
   );
 };
